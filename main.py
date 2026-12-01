@@ -24,6 +24,10 @@ def main() -> int:
         raise ValueError("pitch must not be only white space")
     if "\n" in PITCH:
         raise ValueError("pitch must be a single line")
+    if any(ord(ch) < 0x20 for ch in PITCH):
+        raise ValueError("pitch must not contain control characters")
+    if PITCH.endswith("\n"):
+        raise ValueError("pitch must not end with a newline")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     tmp_path = os.path.join(out_dir, "entry.txt.tmp")
@@ -31,6 +35,9 @@ def main() -> int:
     with open(tmp_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(PITCH)
     os.replace(tmp_path, final_path)
+    with open(final_path, "rb") as handle:
+        if handle.read() != PITCH.encode("utf-8"):
+            raise ValueError("written entry.txt does not match the pitch")
     return 0
 
 
